@@ -11,7 +11,19 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Order::query();
+        $range = $request->input('range', 'all');
+        [$from, $to] = $this->dateRange($range);
+
+        // Base query: date range only (used for the status tab counts too)
+        $base = Order::query();
+        if ($from && $to) {
+            $base->whereBetween('created_at', [$from, $to]);
+        }
+
+        $statusCounts = (clone $base)->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
+        $revenue = (clone $base)->where('status', '!=', Order::STATUS_CANCELLED)->sum('total_amount');
+
+        $query = clone $base;
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -27,8 +39,27 @@ class OrderController extends Controller
             });
         }
 
-        $orders = $query->with('deliveryCharge')->latest()->paginate(10);
-        return view('admin.orders.index', compact('orders'));
+        $orders = $query->with('deliveryCharge')->latest()->paginate(20)->withQueryString();
+
+        return view('admin.orders.index', compact('orders', 'statusCounts', 'revenue', 'range'));
+    }
+
+    /**
+     * Turn a range key into [from, to] Carbon dates (null = no limit).
+     */
+    private function dateRange(string $range): array
+    {
+        $now = now();
+
+        return match ($range) {
+            'today'      => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
+            'yesterday'  => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay()],
+            'last7'      => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
+            'this_month' => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
+            'last30'     => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
+            'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
+            default      => [null, null],
+        };
     }
 
     public function show(Order $order)
@@ -43,12 +74,64 @@ class OrderController extends Controller
             'status' => 'required|in:processing,shipped,delivered,cancelled',
         ]);
 
-        $order->update([
-            'status' => $request->input('status'),
-        ]);
+        $newStatus = $request->input('status');
 
-        return redirect()->route('admin.orders.index')
-            ->with('success', "Order #{$order->id} status updated to " . \App\Models\Order::STATUSES[$order->status] ?? ucfirst($order->status) . '.');
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $newStatus) {
+                // Lock the row so a double click cannot restock twice.
+                $order = Order::lockForUpdate()->findOrFail($order->id);
+                $oldStatus = $order->status;
+
+                if ($oldStatus !== Order::STATUS_CANCELLED && $newStatus === Order::STATUS_CANCELLED) {
+                    $this->adjustStock($order, +1);   // cancelled -> put items back in stock
+                } elseif ($oldStatus === Order::STATUS_CANCELLED && $newStatus !== Order::STATUS_CANCELLED) {
+                    $this->adjustStock($order, -1);   // un-cancelled -> take items out of stock again
+                }
+
+                $order->update(['status' => $newStatus]);
+            });
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        $label = Order::STATUSES[$newStatus] ?? ucfirst($newStatus);
+        $note  = $newStatus === Order::STATUS_CANCELLED ? ' Stock restored.' : '';
+
+        return redirect()->back()
+            ->with('success', "Order #{$order->id} status updated to {$label}.{$note}");
+    }
+
+    /**
+     * Add (+1) or remove (-1) the stock of every item in the order.
+     */
+    private function adjustStock(Order $order, int $direction): void
+    {
+        foreach (\App\Models\OrderItem::where('order_id', $order->id)->get() as $item) {
+            $product = \App\Models\Product::find($item->product_id);
+
+            if ($item->product_variation_id) {
+                $variation = \App\Models\ProductVariation::find($item->product_variation_id);
+                if (! $variation) {
+                    continue; // variation was deleted, nothing to adjust
+                }
+                if ($direction < 0 && $variation->stock < $item->quantity) {
+                    throw new \Exception("Not enough stock to re-open this order: {$item->product_name} ({$item->variation_details}) has only {$variation->stock} left.");
+                }
+                $direction > 0
+                    ? $variation->increment('stock', $item->quantity)
+                    : $variation->decrement('stock', $item->quantity);
+                if ($product) {
+                    $product->updateStockFromVariations();
+                }
+            } elseif ($product) {
+                if ($direction < 0 && $product->stock_quantity < $item->quantity) {
+                    throw new \Exception("Not enough stock to re-open this order: {$item->product_name} has only {$product->stock_quantity} left.");
+                }
+                $direction > 0
+                    ? $product->increment('stock_quantity', $item->quantity)
+                    : $product->decrement('stock_quantity', $item->quantity);
+            }
+        }
     }
 
     public function sendToSteadfast(Order $order, SteadfastService $steadfast)

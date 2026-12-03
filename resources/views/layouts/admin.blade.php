@@ -9,17 +9,20 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- Styles / Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     <!-- Quill Rich Text Editor -->
     <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+
+    <!-- Admin theme (loaded last so it wins) -->
+    <link href="{{ asset('css/admin-theme.css') }}?v={{ @filemtime(public_path('css/admin-theme.css')) }}" rel="stylesheet">
     
     <style>
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
         }
         .ql-container {
             font-size: 14px;
@@ -52,81 +55,84 @@
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-300 flex min-h-screen scroll-smooth" x-data="{ sidebarOpen: false }">
+<body class="admin-body flex min-h-screen scroll-smooth" x-data="{ sidebarOpen: false }">
 
     <!-- Sidebar Navigation (Fixed) -->
-    <aside class="w-64 bg-slate-900/80 backdrop-blur-xl text-white flex-shrink-0 flex flex-col z-40 transition-all duration-300 fixed h-screen left-0 top-0 border-r border-slate-800/50"
+    @php $pendingOrders = \App\Models\Order::where('status', 'processing')->count(); @endphp
+    <aside class="sb w-64 text-white flex-shrink-0 flex flex-col z-40 transition-all duration-300 fixed h-screen left-0 top-0"
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'">
-        
-        <!-- Sidebar Header -->
-        <div class="h-16 md:h-20 flex items-center justify-between px-4 md:px-6 border-b border-slate-800/50 bg-slate-900/50">
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 flex-1 min-w-0">
-                <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/20">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                    </svg>
-                </div>
-                <span class="font-extrabold text-sm uppercase tracking-widest bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent hidden sm:inline truncate">{{ site_name() }}</span>
+
+        <!-- Brand -->
+        <div class="sb-brand">
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 flex-1 min-w-0">
+                <span class="sb-logo">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </span>
+                <span class="min-w-0">
+                    <span class="sb-name block">{{ site_name() }}</span>
+                    <span class="sb-sub block">ADMIN PANEL</span>
+                </span>
             </a>
-            <button @click="sidebarOpen = false" class="md:hidden text-gray-500 hover:text-white flex-shrink-0 p-1">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
+            <button @click="sidebarOpen = false" class="md:hidden text-slate-400 hover:text-white p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        
-        <!-- Navigation Links -->
-        <nav class="flex-grow py-4 md:py-6 px-3 md:px-4 space-y-1 overflow-y-auto">
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.dashboard') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">🏠</span>
+
+        <!-- Navigation -->
+        <nav class="flex-grow px-3 pb-4 overflow-y-auto">
+            <div class="sb-label">Main</div>
+            <a href="{{ route('admin.dashboard') }}" class="sb-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
                 <span>Overview</span>
             </a>
+            <a href="{{ route('admin.orders.index') }}" class="sb-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                <span>Orders</span>
+                @if($pendingOrders > 0)<span class="sb-badge" title="Processing orders">{{ $pendingOrders }}</span>@endif
+            </a>
 
-            <a href="{{ route('admin.categories.index') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.categories.*') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">📂</span>
+            <div class="sb-label">Catalog</div>
+            <a href="{{ route('admin.products.index') }}" class="sb-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+                <span>Products</span>
+            </a>
+            <a href="{{ route('admin.categories.index') }}" class="sb-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
                 <span>Categories</span>
             </a>
 
-            <a href="{{ route('admin.products.index') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.products.*') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">📦</span>
-                <span>Products</span>
-            </a>
-
-            <a href="{{ route('admin.delivery-charges.index') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.delivery-charges.*') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">🚚</span>
+            <div class="sb-label">Store</div>
+            <a href="{{ route('admin.delivery-charges.index') }}" class="sb-link {{ request()->routeIs('admin.delivery-charges.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>
                 <span>Shipping</span>
             </a>
-
-            <a href="{{ route('admin.orders.index') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.orders.*') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">📋</span>
-                <span>Orders</span>
-            </a>
-
-            <a href="{{ route('admin.sliders.index') }}" class="flex items-center space-x-3 px-3 md:px-4 py-3 md:py-3.5 rounded-xl text-base md:text-base font-semibold transition-all duration-200 {{ request()->routeIs('admin.sliders.*') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 border border-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/5' : 'text-slate-400 hover:bg-gradient-to-r hover:from-purple-500/20 hover:to-pink-500/10 hover:border hover:border-purple-500/30 hover:text-purple-300 border border-transparent' }}">
-                <span class="text-lg">🎠</span>
+            <a href="{{ route('admin.sliders.index') }}" class="sb-link {{ request()->routeIs('admin.sliders.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
                 <span>Home Slider</span>
+            </a>
+            <a href="{{ route('admin.settings.edit') }}" class="sb-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Settings</span>
             </a>
         </nav>
 
-        <!-- Sidebar Footer -->
-        <div class="p-3 md:p-4 border-t border-slate-800/50 bg-slate-900/30 flex flex-col space-y-2">
-            <div class="px-3 md:px-4 py-2 flex items-center space-x-2">
-                <div class="bg-gradient-to-r from-purple-500 to-pink-500 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-lg shadow-purple-500/20">
-                    {{ substr(auth()->user()->name, 0, 1) }}
-                </div>
-                <div class="truncate hidden sm:block">
-                    <p class="text-sm font-bold text-slate-200 truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-[10px] text-slate-300 truncate">{{ auth()->user()->email }}</p>
+        <!-- Footer -->
+        <div class="p-3 border-t flex flex-col gap-2" style="border-color: var(--border);">
+            <div class="sb-user">
+                <span class="sb-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-100 truncate">{{ auth()->user()->name }}</p>
+                    <p class="text-xs text-slate-400 truncate">{{ auth()->user()->email }}</p>
                 </div>
             </div>
-            
-            <a href="{{ route('home') }}" target="_blank" class="w-full text-center px-3 py-2 bg-slate-800/50 border border-slate-700/50 text-slate-400 rounded-lg text-sm hover:bg-slate-700/50 hover:text-white transition-all duration-200">
+            <a href="{{ route('home') }}" target="_blank" class="sb-btn">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
                 Visit Site
             </a>
-            
-            <form action="{{ route('admin.logout') }}" method="POST" class="w-full">
+            <form action="{{ route('admin.logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="w-full text-center px-3 py-2 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white rounded-lg text-sm font-bold transition-all duration-200 shadow-lg shadow-pink-600/20">
+                <button type="submit" class="sb-btn danger">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/></svg>
                     Logout
                 </button>
             </form>
@@ -142,43 +148,37 @@
     <!-- Main Section -->
     <div class="flex-1 flex flex-col min-w-0 md:ml-64">
         <!-- Top bar -->
-        <header class="h-14 md:h-16 lg:h-20 bg-slate-900/60 backdrop-blur-xl border-b border-slate-800/50 flex items-center justify-between px-3 md:px-6 lg:px-8">
-            <div class="flex items-center space-x-2 md:space-x-4 min-w-0">
-                <button @click="sidebarOpen = !sidebarOpen" class="md:hidden text-slate-400 hover:text-white flex-shrink-0 p-1">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
+        <header class="topbar">
+            <div class="flex items-center gap-3 min-w-0">
+                <button @click="sidebarOpen = !sidebarOpen" class="md:hidden top-icon" aria-label="Menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
-                <h1 class="text-lg md:text-xl lg:text-2xl font-bold tracking-tight text-white truncate">@yield('page_title', 'Control Panel')</h1>
+                <h1 class="truncate">@yield('page_title', 'Control Panel')</h1>
             </div>
-            <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-                <a href="{{ route('admin.settings.edit') }}" class="text-slate-400 hover:text-white transition-all p-1.5 rounded-lg hover:bg-slate-800/50" title="Settings">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
+            <div class="flex items-center gap-3 flex-shrink-0">
+                <a href="{{ route('admin.settings.edit') }}" class="top-icon" title="Settings">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 </a>
-                <div class="flex items-center space-x-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-                    <span class="text-[10px] md:text-sm font-semibold text-emerald-400 hidden sm:inline">Live</span>
-                </div>
+                <span class="live-pill"><i></i><span class="hidden sm:inline">Live</span></span>
             </div>
         </header>
 
         <!-- Toasts -->
         @if(session('success'))
-            <div class="mx-2 md:mx-4 lg:mx-8 mt-3 md:mt-4 lg:mt-6 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-3 md:p-4 rounded-xl shadow-sm text-sm md:text-sm backdrop-blur-sm">
-                {{ session('success') }}
+            <div class="toast ok" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 7000)" x-transition>
+                <span>✓</span><span>{{ session('success') }}</span>
+                <button type="button" @click="show = false" aria-label="Close">&times;</button>
             </div>
         @endif
         @if(session('error'))
-            <div class="mx-2 md:mx-4 lg:mx-8 mt-3 md:mt-4 lg:mt-6 bg-red-500/10 border border-red-500/20 text-red-400 p-3 md:p-4 rounded-xl shadow-sm text-sm md:text-sm backdrop-blur-sm">
-                {{ session('error') }}
+            <div class="toast err" x-data="{ show: true }" x-show="show" x-transition>
+                <span>⚠</span><span>{{ session('error') }}</span>
+                <button type="button" @click="show = false" aria-label="Close">&times;</button>
             </div>
         @endif
 
         <!-- Panel Body -->
-        <main class="flex-grow p-3 md:p-4 lg:p-8 overflow-y-auto">
+        <main class="flex-grow p-4 md:p-6 lg:p-8 overflow-y-auto w-full" style="max-width: 1500px; margin: 0 auto;">
             @yield('content')
         </main>
     </div>

@@ -36,7 +36,7 @@ fbq('track', 'ViewContent', @json($pixelEventData), { eventID: @json($pixelEvent
             $featuredImg = $imagesList->where('is_featured', true)->first() ?? $imagesList->first();
         @endphp
         <div class="space-y-2 md:space-y-4">
-            <div class="bg-gray-100 aspect-square w-full rounded-xl md:rounded-2xl overflow-hidden border border-gray-200 relative">
+            <div class="bg-gray-100 aspect-square w-full rounded-xl md:rounded-2xl overflow-hidden border border-gray-200 relative cursor-zoom-in" @click="openLightbox()">
                 <img :src="activeImage" src="{{ $featuredImg ? Storage::url($featuredImg->image) : '/placeholder.png' }}" 
                      alt="{{ $product->name }}" class="w-full h-full object-cover object-center transition duration-300">
             </div>
@@ -306,6 +306,30 @@ fbq('track', 'ViewContent', @json($pixelEventData), { eventID: @json($pixelEvent
         </section>
     @endif
 
+    <!-- Lightbox (no auto slide) -->
+    <div x-show="lightboxOpen" x-cloak x-transition.opacity
+         @keydown.escape.window="closeLightbox()"
+         @keydown.arrow-left.window="lightboxOpen && lightboxPrev()"
+         @keydown.arrow-right.window="lightboxOpen && lightboxNext()"
+         @click.self="closeLightbox()"
+         class="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4"
+         style="display:none;">
+        <button type="button" @click="closeLightbox()" aria-label="Close"
+                class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white text-2xl leading-none flex items-center justify-center">&times;</button>
+
+        <button type="button" x-show="lightboxImages().length > 1" @click.stop="lightboxPrev()" aria-label="Previous"
+                class="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white text-2xl flex items-center justify-center">&#8249;</button>
+
+        <img :src="lightboxImages()[lightboxIndex]" alt="{{ $product->name }}"
+             class="max-w-full max-h-full object-contain select-none" @click.stop>
+
+        <button type="button" x-show="lightboxImages().length > 1" @click.stop="lightboxNext()" aria-label="Next"
+                class="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white text-2xl flex items-center justify-center">&#8250;</button>
+
+        <div x-show="lightboxImages().length > 1" class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-sm bg-black/40 px-3 py-1 rounded-full"
+             x-text="(lightboxIndex + 1) + ' / ' + lightboxImages().length"></div>
+    </div>
+
 </div>
 @endsection
 
@@ -372,6 +396,40 @@ fbq('track', 'ViewContent', @json($pixelEventData), { eventID: @json($pixelEvent
                     this.slideIndex = (this.slideIndex + 1) % this.imageUrls.length;
                     this.activeImage = this.imageUrls[this.slideIndex];
                 }, 4000);
+            },
+
+            lightboxOpen: false,
+            lightboxIndex: 0,
+
+            lightboxImages() {
+                return this.imageUrls.length ? this.imageUrls : [this.activeImage];
+            },
+
+            openLightbox() {
+                // stop the page slider so nothing changes while the lightbox is open
+                if (this.autoSlideInterval) { clearInterval(this.autoSlideInterval); this.autoSlideInterval = null; }
+                let i = this.lightboxImages().indexOf(this.activeImage);
+                this.lightboxIndex = i === -1 ? 0 : i;
+                this.lightboxOpen = true;
+                document.body.style.overflow = 'hidden';
+            },
+
+            closeLightbox() {
+                if (!this.lightboxOpen) return;
+                this.lightboxOpen = false;
+                document.body.style.overflow = '';
+                this.activeImage = this.lightboxImages()[this.lightboxIndex];
+                this.resetAutoSlide();
+            },
+
+            lightboxNext() {
+                let n = this.lightboxImages().length;
+                this.lightboxIndex = (this.lightboxIndex + 1) % n;
+            },
+
+            lightboxPrev() {
+                let n = this.lightboxImages().length;
+                this.lightboxIndex = (this.lightboxIndex - 1 + n) % n;
             },
 
             resetAutoSlide() {

@@ -4,7 +4,7 @@
 @section('page_title', "Order Details #{$order->id}")
 
 @section('content')
-<div class="space-y-8 max-w-6xl">
+<div class="space-y-8">
 
     <div class="flex items-center space-x-4">
         <a href="{{ route('admin.orders.index') }}" class="text-sm font-bold uppercase tracking-wider text-purple-400 hover:text-purple-300">← Back to Orders</a>
@@ -94,7 +94,14 @@
                     </div>
                     <div>
                         <p class="text-sm font-bold text-slate-300 uppercase">Mobile Number</p>
-                        <p class="font-semibold text-slate-200 mt-1 font-mono">{{ $order->customer_phone }}</p>
+                        <p class="font-semibold text-slate-200 mt-1 font-mono">{{ $order->customer_phone }}<button type="button" title="Copy number" x-data="{ copied: false }"
+                                        @click.stop="(async () => { const t = '{{ $order->customer_phone }}'; try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } copied = true; setTimeout(() => copied = false, 1500); })()"
+                                        class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-md text-xs font-bold border border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white transition align-middle"
+                                        :class="copied ? '!border-emerald-500 !text-emerald-400' : ''">
+                                    <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                                    <svg x-show="copied" x-cloak class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+                                </button></p>
                     </div>
                     <div>
                         <p class="text-sm font-bold text-slate-300 uppercase">Payment Method</p>

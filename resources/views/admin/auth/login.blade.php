@@ -7,23 +7,24 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link href="{{ asset('css/admin-theme.css') }}?v={{ @filemtime(public_path('css/admin-theme.css')) }}" rel="stylesheet">
     
     <style>
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
         }
     </style>
 </head>
-<body class="bg-slate-950 min-h-screen flex items-center justify-center relative overflow-hidden px-4">
+<body class="admin-body min-h-screen flex items-center justify-center relative overflow-hidden px-4">
 
     <!-- Decorative Blurry Gradient Circles -->
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-purple-600 rounded-full filter blur-[120px] opacity-30 animate-pulse"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600 rounded-full filter blur-[120px] opacity-30 animate-pulse"></div>
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-purple-600 rounded-full filter blur-[140px] opacity-20"></div>
+    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600 rounded-full filter blur-[140px] opacity-15"></div>
 
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl relative z-10">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl relative z-10" style="background: var(--surface); border-color: var(--border-strong);">
         
         <!-- Logo -->
         <div class="text-center mb-8">
